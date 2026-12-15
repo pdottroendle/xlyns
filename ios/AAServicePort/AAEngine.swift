@@ -2850,9 +2850,14 @@ final class AAEngine {
             ? gatewayConfig.assignedRingPeer
             : (!gatewayConfig.connectFpga.isEmpty ? gatewayConfig.connectFpga : gatewayConfig.imprintFpga)
 
-        let externalIpVal: Any = !externalPublicIp.isEmpty
-            ? externalPublicIp
-            : (!stunPublicIp.isEmpty ? stunPublicIp : NSNull())
+        let externalIpVal: Any
+        if !externalPublicIp.isEmpty {
+            externalIpVal = externalPublicIp
+        } else if !stunPublicIp.isEmpty {
+            externalIpVal = stunPublicIp
+        } else {
+            externalIpVal = NSNull()
+        }
 
         var gwDict: [String: Any] = [
             "host": !externalPublicIp.isEmpty ? externalPublicIp : (!stunPublicIp.isEmpty ? stunPublicIp : (localIps.first ?? "")),
