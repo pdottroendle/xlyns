@@ -1,0 +1,16 @@
+# Node / Electron build artifacts
+node_modules/
+dist/
+*.log
+
+# Xcode user-specific & build outputs
+ios/build/
+ios/Payload/
+ios/*.ipa
+*.xcuserstate
+xcuserdata/
+DerivedData/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<title>AA Service Port - FPGA Feeder (iOS)</title>
+
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+
+<style>
+
+:root
+{
+    --target-size: 28px;
+}
+
+@media (pointer: coarse)
+{
+    :root
+    {
+        --target-size: 44px;
+    }
+}
+
+html
+{
+    scroll-padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+}
+
+body
+{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    margin: 0;
+    padding: max(10px, env(safe-area-inset-top, 10px)) max(10px, env(safe-area-inset-right, 10px)) max(18px, env(safe-area-inset-bottom, 18px)) max(10px, env(safe-area-inset-left, 10px));
+    line-height: 1.45;
+    overflow-wrap: break-word;
+}
+
+*
+{
+    box-sizing: border-box;
+}
+
+img
+{
+    max-inline-size: 100%;
+    block-size: auto;
+}
+
+:where(a, code)
+{
+    overflow-wrap: anywhere;
+}
+
+:where(button, input:not([type="checkbox"], [type="radio"]), textarea)
+{
+    min-block-size: var(--target-size);
+}
+
+.container
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.logo
+{
+    width: 140px;
+    border: 1px solid #888;
+}
+
+.controls
+{
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+}
+
+.panels
+{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+    margin-top: 10px;
+}
+
+fieldset
+{
+    border: 1px solid #888;
+    padding: 10px;
+    margin: 0;
+}
+
+legend
+{
+    font-weight: bold;
+    padding: 0 6px;
+}
+
+.field
+{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    margin-bottom: 8px;
+}
+
+.row
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+    margin-bottom: 8px;
+}
+
+input,
+textarea
+{
+    width: 100%;
+    max-width: 520px;
+    font: inherit;
+    font-size: max(1rem, 1em);
+    padding: 6px 8px;
+    border: 1px solid #767676;
+    border-radius: 4px;
+}
+
+input.short
+{
+    width: 100%;
+    max-width: 200px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible
+{
+    outline: 2px solid #0b57d0;
+    outline-offset: 2px;
+}
+
+button
+{
+    min-width: 120px;
+    padding: 5px 10px;
+    cursor: pointer;
+}
+
+.header
+{
+    font-weight: bold;
+    white-space: pre-wrap;
+}
+
+.table-wrapper
+{
+    margin-top: 10px;
+    overflow: auto;
+    max-width: 100%;
+    max-height: 300px;
+    border: 1px solid #888;
+    container-type: inline-size;
+}
+
+table
+{
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+thead th
+{
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #dddddd;
+}
+
+th,
+td
+{
+    border-right: 1px solid #bbb;
+    border-bottom: 1px solid #bbb;
+    padding: 4px 6px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+tbody th
+{
+    position: sticky;
+    left: 0;
+    background: #fff;
+    font-weight: normal;
+}
+
+@container (width < 560px)
+{
+    table, thead, tbody, tr, th, td
+    {
+        display: block;
+    }
+    thead
+    {
+        display: none;
+    }
+    tr
+    {
+        margin-bottom: 10px;
+        border: 1px solid #aaa;
+    }
+    td
+    {
+        white-space: normal;
+    }
+}
+
+.status
+{
+    display: inline-block;
+    min-width: 120px;
+    font-weight: bold;
+}
+
+.machine-box
+{
+    background: #f7f7f7;
+    border: 1px solid #bbb;
+    padding: 8px;
+    margin-top: 8px;
+}
+
+.machine-line
+{
+    margin-bottom: 4px;
+}
+
+.ring-config-form
+{
+    margin-top: 8px;
+}
+
+.field-grow
+{
+    flex: 1;
+    min-width: 200px;
+}
+
+.readonly-input
+{
+    background: #f4f4f4;
+    color: #333;
+}
+
+.table-wrapper-compact
+{
+    max-height: 200px;
+}
+
+table caption
+{
+    text-align: left;
+    font-weight: bold;
+    padding: 4px;
+}
+
+.header h1
+{
+    font-size: 14px;
+    margin: 0 0 4px 0;
+}
+
+.meta-line
+{
+    margin-bottom: 2px;
+}
+
+.badge
+{
+    display: inline-block;
+    padding: 2px 6px;
+    font-weight: bold;
+    background: #eee;
+    border: 1px solid #999;
+    border-radius: 3px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+<div class="container">
+
+<img
+    class="logo"
+    src="14ca538b.jpg"
+    alt="AA">
+
+<div class="controls">
+
+<header class="header">
+<h1>AA Service Port - FPGA Feeder (iOS / Mobile Cloud Browser)</h1>
+<div class="meta-line">Version: <span class="badge">v2.6.1-iOS</span> | Released: 2026-12-12 23:55 PST | Date: <span id="currentDate"></span></div>
+<div class="meta-line">Stage 4 Client -&gt; Service Port Gateway -&gt; Stage 3 Imprinted FPGA -&gt; Stage 2 FPGA Ring</div>
+<div class="meta-line">TLS TCP to UDP Reverse Proxy | Payload Limit: 1462 Bytes (460B per FPGA frame, 10B chunk header)</div>
+</header>
+
+<div class="panels">
+
+<fieldset>
+<legend id="payloadLegend">Stage 4 Gateway Connection &amp; Payload</legend>
+
+<div class="row">
+    <div class="field">
+        <label for="aaHost">AA Host</label>
+        <input class="short" id="aaHost" name="aaHost" value="xlyns.ddns.net" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field">
+        <label for="aaPort">AA Port</label>
+        <input class="short" id="aaPort" name="aaPort" value="9000" inputmode="numeric">
+    </div>
+</div>
+
+<div class="row">
+    <div class="field">
+        <label for="fpgaHost">FPGA Host (Public IP — auto-populated from Lighthouse)</label>
+        <input class="short" id="fpgaHost" name="fpgaHost" value="" placeholder="Auto-populated" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field">
+        <label for="fpgaPort">FPGA Port</label>
+        <input class="short" id="fpgaPort" name="fpgaPort" value="5000" inputmode="numeric">
+    </div>
+</div>
+
+<div class="row">
+    <div class="field field-grow">
+        <label for="directoryPath">Allowed Directory (Shared for Ring Search &amp; Loopback)</label>
+        <input id="directoryPath" name="directoryPath" value="C:\AA" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <button type="button" id="setAllowedDirBtn">Set Allowed Dir</button>
+</div>
+
+<div class="field">
+    <label for="textPayload">Text Payload</label>
+    <textarea id="textPayload" name="textPayload" rows="4">ABCD</textarea>
+</div>
+
+<div class="row">
+    <button type="button" id="connectBtn">Connect</button>
+    <button type="button" id="sendBtn">Send Text</button>
+    <button type="button" id="sendDirBtn">Send Directory</button>
+    <span>Status: <span id="status" class="status" role="status" aria-live="polite">DISCONNECTED</span></span>
+</div>
+
+</fieldset>
+
+<fieldset>
+<legend id="ringPanelLegend">Gateway Connected Machines &amp; Stage 2/3 Ring Control</legend>
+
+<div class="machine-box" role="status" aria-live="polite">
+    <div class="machine-line"><b>Gateway Version / Role:</b> <span id="mGwVersion">-</span></div>
+    <div class="machine-line"><b>Gateway Machine:</b> <span id="mGateway">-</span></div>
+    <div class="machine-line"><b>Gateway Observed Public IP:Port:</b> <span id="mObservedIp">-</span></div>
+    <div class="machine-line"><b>Gateway Local IPs:</b> <span id="mLocalIps">-</span></div>
+    <div class="machine-line"><b>Online FPGAs (Stage 1):</b> <span id="mOnlineFpgas">-</span></div>
+    <div class="machine-line"><b>Imprinted FPGA Machine (Stage 3):</b> <span id="mImprint">-</span></div>
+    <div class="machine-line"><b>Stage 2 Ring Peer FPGA (Lighthouse Assigned):</b> <span id="mPeer">-</span></div>
+    <div class="machine-line"><b>AA Lighthouse:</b> <span id="mLighthouse">-</span></div>
+    <div class="machine-line"><b>Punchthrough State:</b> <span id="mStages">-</span></div>
+</div>
+
+<form id="ringConfigForm" class="ring-config-form" action="/gateway-config" method="POST" aria-labelledby="ringPanelLegend">
+    <div class="field">
+        <label for="imprintFpgaInput">Imprint FPGA (Stage 3 — leave blank to Disconnect)</label>
+        <input id="imprintFpgaInput" name="imprintFpga" list="onlineFpgasList" type="text" autocorrect="off" autocapitalize="none" spellcheck="false">
+        <datalist id="onlineFpgasList"></datalist>
+    </div>
+    <div class="field">
+        <label for="connectFpgaInput">Stage 2 Ring Peer FPGA (Assigned Automatically by Lighthouse)</label>
+        <input id="connectFpgaInput" name="connectFpga" type="text" class="readonly-input" readonly autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="row">
+        <button type="submit">Apply Imprint (Stage 3)</button>
+        <button type="button" id="disconnectImprintBtn">Disconnect FPGA</button>
+        <button type="button" id="refreshMachinesBtn">Refresh Machines</button>
+    </div>
+</form>
+
+<search>
+    <form id="ringSearchForm" action="/ring-search" method="POST" aria-label="Search Ring Files and Nodes">
+        <div class="row">
+            <div class="field field-grow">
+                <label for="ringSearchInput">Search Ring Files &amp; Nodes</label>
+                <input id="ringSearchInput" name="query" type="search" placeholder="filename or keyword" autocorrect="off" autocapitalize="none" spellcheck="false">
+            </div>
+            <label style="display:flex;align-items:center;gap:4px;margin-bottom:8px;">
+                <input id="ringSearchIncludeFiles" name="includeFiles" type="checkbox" checked style="width:auto;">
+                Return matching files
+            </label>
+            <button type="submit">Search Ring</button>
+        </div>
+        <div id="ringSearchResults" style="margin-top:8px;"></div>
+        <div id="ringReceivedFiles" style="margin-top:8px;"></div>
+    </form>
+</search>
+
+</fieldset>
+
+</div>
+
+</div>
+
+</div>
+
+<div tabindex="0" role="region" aria-labelledby="machinesCaption" class="table-wrapper table-wrapper-compact">
+<table>
+<caption id="machinesCaption">Machines Connected Through Gateway &amp; Ring</caption>
+<thead>
+<tr>
+<th>Role</th>
+<th>Machine Address</th>
+<th>Connects To</th>
+<th>State</th>
+<th>Last Seen</th>
+</tr>
+</thead>
+<tbody id="machinesBody">
+<tr>
+<td colspan="5">Connect to an AA Service Port Gateway to inspect connected machines.</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div tabindex="0" role="region" aria-labelledby="logCaption" class="table-wrapper">
+
+<table>
+<caption id="logCaption">Transaction &amp; Ring Log</caption>
+
+<thead>
+
+<tr>
+
+<th>Time</th>
+<th>Operation</th>
+<th>Bytes</th>
+<th>Status</th>
+<th>Message</th>
+
+</tr>
+
+</thead>
+
+<tbody id="logBody">
+
+<tr>
+
+<th>-</th>
+<td>Startup</td>
+<td>-</td>
+<td>Ready</td>
+<td>Browser Ready</td>
+
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+</main>
+
+<script>
+
+document.getElementById("currentDate").textContent =
+    new Date().toLocaleDateString();
+
+let ws = null;
+let ringFieldsPopulated = false;
+let activeSearchId = "";
+
+function fillFpgaHostFields(addr)
+{
+    const raw = String(addr || "").trim();
+    if (!raw) return;
+    const fpgaHostEl = document.getElementById("fpgaHost");
+    const fpgaPortEl = document.getElementById("fpgaPort");
+    const lastColon = raw.lastIndexOf(":");
+    let h = raw;
+    let p = "5000";
+    if (lastColon > 0 && /^\d+$/.test(raw.slice(lastColon + 1))) {
+        h = raw.slice(0, lastColon).trim();
+        p = raw.slice(lastColon + 1).trim();
+    }
+    if (fpgaHostEl && document.activeElement !== fpgaHostEl && h) fpgaHostEl.value = h;
+    if (fpgaPortEl && document.activeElement !== fpgaPortEl && p) fpgaPortEl.value = p;
+}
+
+function appendCell(tr, tag, text)
+{
+    const el = document.createElement(tag);
+    el.textContent = (text === undefined || text === null) ? "" : String(text);
+    tr.appendChild(el);
+}
+
+function addLog(
+    operation,
+    bytes,
+    status,
+    message
+)
+{
+    const body = document.getElementById("logBody");
+    const tr = document.createElement("tr");
+    appendCell(tr, "th", new Date().toLocaleTimeString());
+    appendCell(tr, "td", operation);
+    appendCell(tr, "td", bytes);
+    appendCell(tr, "td", status);
+    appendCell(tr, "td", message);
+    body.appendChild(tr);
+    tr.scrollIntoView(false);
+}
+
+function renderGatewayTopology(topo)
+{
+    if (!topo || !topo.gateway) return;
+    const gw = topo.gateway;
+
+    const verEl = document.getElementById("mGwVersion");
+    if (verEl) {
+        verEl.textContent = (topo.version || "-") +
+            (topo.releaseDate ? (" (" + topo.releaseDate + ")") : "") +
+            " | " + (topo.role || "AA_SERVICE_PORT");
+    }
+
+    document.getElementById("mGateway").textContent =
+        (gw.displayEndpoint || gw.host) + " (HTTP :" + gw.httpPort + ", UDP :" + gw.udpPort +
+        (gw.fpgaListenPort ? (", FPGA Relay :" + gw.fpgaListenPort) : "") +
+        ", NAT: " + (gw.natMode || "NONE") + ")";
+    const obsEl = document.getElementById("mObservedIp");
+    if (obsEl) {
+        obsEl.textContent = gw.observedPublicAddr || gw.externalIp || "PENDING";
+    }
+    document.getElementById("mLocalIps").textContent =
+        (gw.localIps && gw.localIps.length) ? gw.localIps.join(", ") : "-";
+
+    const onlineList = gw.availableFpgas || [];
+    const onlineEl = document.getElementById("mOnlineFpgas");
+    if (onlineEl) {
+        onlineEl.textContent = onlineList.length
+            ? (onlineList.length + " -> " + onlineList.map(f => f.numericAddr || f.fpgaAddr).join(", "))
+            : "0 (waiting for Stage 1 registration)";
+    }
+
+    const datalist = document.getElementById("onlineFpgasList");
+    if (datalist) {
+        datalist.textContent = "";
+        onlineList.forEach(f => {
+            const opt = document.createElement("option");
+            const addr = f.numericAddr || f.fpgaAddr || "";
+            opt.value = addr;
+            opt.textContent = addr + (f.ringPeer ? (" (RingPeer -> " + f.ringPeer + ")") : "");
+            datalist.appendChild(opt);
+        });
+    }
+
+    const effectivePeer = gw.assignedRingPeer || gw.connectFpga || "";
+    document.getElementById("mImprint").textContent =
+        gw.connected && gw.imprintFpga ? gw.imprintFpga : "DISCONNECTED (blank)";
+    document.getElementById("mPeer").textContent =
+        effectivePeer || "(pending Stage 2)";
+    document.getElementById("mLighthouse").textContent =
+        gw.lastLighthouseAddr || gw.lighthouseTarget || "(not polled yet)";
+
+    const s1 = gw.lastStage1Ts ? new Date(gw.lastStage1Ts).toLocaleTimeString() : "-";
+    const s2 = gw.lastStage2Ts ? new Date(gw.lastStage2Ts).toLocaleTimeString() : "-";
+    const s3 = gw.lastStage3Ts ? new Date(gw.lastStage3Ts).toLocaleTimeString() : "-";
+    const paceStr = gw.fpgaTxPaceMs ? (" | BRAM SLOWDOWN: " + gw.fpgaTxPaceMs + "ms") : "";
+    const rttStr = gw.ringRttEwmaMs ? (" | Ring RTT: ~" + gw.ringRttEwmaMs + "ms") : "";
+    document.getElementById("mStages").textContent =
+        "Stage1: " + s1 + " | Stage2: " + s2 + " | Stage3: " + s3 +
+        (gw.stage4Autonomous ? " [STAGE4_AUTONOMOUS]" : (gw.imprintFpgaAckTs ? " [STAGE3_VERIFIED]" : "")) +
+        rttStr + paceStr;
+
+    const dirInput = document.getElementById("directoryPath");
+    if (dirInput && gw.allowedDirectory && document.activeElement !== dirInput && !ringFieldsPopulated) {
+        dirInput.value = gw.allowedDirectory;
+    }
+
+    document.getElementById("connectFpgaInput").value = effectivePeer;
+
+    const imprintInput = document.getElementById("imprintFpgaInput");
+    const suggestedFpga = gw.imprintFpga || (!gw.userDisconnected ? (gw.recommendedFpga || "") : "");
+    if (!ringFieldsPopulated && suggestedFpga) {
+        ringFieldsPopulated = true;
+        if (imprintInput) imprintInput.value = suggestedFpga;
+        fillFpgaHostFields(suggestedFpga);
+    } else if (suggestedFpga && imprintInput && document.activeElement !== imprintInput && !imprintInput.value.trim()) {
+        imprintInput.value = suggestedFpga;
+        fillFpgaHostFields(suggestedFpga);
+    } else if (gw.imprintFpga && imprintInput && document.activeElement !== imprintInput && imprintInput.value.trim() !== gw.imprintFpga) {
+        imprintInput.value = gw.imprintFpga;
+        fillFpgaHostFields(gw.imprintFpga);
+    }
+
+    const tbody = document.getElementById("machinesBody");
+    tbody.textContent = "";
+
+    const rows = [];
+    rows.push({
+        role: "Gateway (Stage 3 Imprint)",
+        machine: gw.observedPublicAddr || gw.displayEndpoint || (gw.host + ":" + gw.udpPort),
+        target: gw.connected && gw.imprintFpga ? gw.imprintFpga : "DISCONNECTED",
+        state: gw.imprintFpgaAckTs ? "STAGE3_VERIFIED" : (gw.connected ? "IMPRINTED" : "DISCONNECTED"),
+        seen: s3 !== "-" ? s3 : s1
+    });
+
+    if (gw.connected && gw.imprintFpga) {
+        rows.push({
+            role: "Imprinted FPGA -> Stage 2 Ring Peer",
+            machine: gw.imprintFpga,
+            target: effectivePeer || "(pending Stage 2)",
+            state: effectivePeer ? (gw.peerFpgaAckTs ? "RING_CONFIRMED" : "STAGE2_LINKED") : "STANDALONE",
+            seen: s3
+        });
+    }
+
+    if (gw.lastLighthouseAddr || gw.lighthouseTarget) {
+        rows.push({
+            role: "AA Lighthouse",
+            machine: gw.lastLighthouseAddr || gw.lighthouseTarget,
+            target: gw.observedPublicAddr || (gw.host + ":" + gw.udpPort),
+            state: gw.lastStage1Ts ? "STAGE1_ACTIVE" : "CONFIGURED",
+            seen: s1
+        });
+    }
+
+    onlineList.forEach(f => {
+        const addr = f.numericAddr || f.fpgaAddr || "";
+        rows.push({
+            role: (f.online === false ? "Configured FPGA (" : "Online FPGA (") + (f.role || "RING_NODE") + ")",
+            machine: addr,
+            target: f.ringPeer || "(pending)",
+            state: f.ringSize === 1 ? "1-NODE SELF RING" : (f.ringSize > 1 ? (f.ringSize + "-NODE RING") : (f.online === false ? "CONFIGURED" : "ONLINE")),
+            seen: "-",
+            selectableFpga: addr
+        });
+    });
+
+    (topo.gateways || []).forEach(remoteGw => {
+        rows.push({
+            role: "Ring AA Gateway",
+            machine: remoteGw.gatewayAddr,
+            target: (remoteGw.imprintFpga || "DISCONNECTED") + (remoteGw.connectFpga ? (" -> " + remoteGw.connectFpga) : ""),
+            state: remoteGw.status || remoteGw.action || "-",
+            seen: remoteGw.lastStage1ReplyTs ? new Date(remoteGw.lastStage1ReplyTs).toLocaleTimeString() : "-"
+        });
+    });
+
+    (topo.servantFpgas || []).forEach(fpga => {
+        rows.push({
+            role: "Servant FPGA (" + (fpga.role || "IDLE") + ")",
+            machine: fpga.numericAddr || fpga.fpgaAddr,
+            target: fpga.peerFpga || fpga.assignedGateway || "(none)",
+            state: fpga.lastReplyFrom ? ("Replied: " + fpga.lastReplyFrom) : (fpga.lastCommandTs ? "CMD_SENT" : "IDLE"),
+            seen: fpga.lastReplyTs ? new Date(fpga.lastReplyTs).toLocaleTimeString() : "-"
+        });
+    });
+
+    (topo.nodes || []).forEach(n => {
+        rows.push({
+            role: "Discovered Node",
+            machine: n.nodeId,
+            target: n.publicIp + ":" + n.publicPort,
+            state: "ONLINE",
+            seen: n.lastSeen ? new Date(n.lastSeen).toLocaleTimeString() : "-"
+        });
+    });
+
+    rows.forEach(r => {
+        const tr = document.createElement("tr");
+        appendCell(tr, "th", r.role);
+        appendCell(tr, "td", r.machine);
+        appendCell(tr, "td", r.target);
+        appendCell(tr, "td", r.state);
+        if (r.selectableFpga) {
+            const td = document.createElement("td");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.style.minWidth = "auto";
+            btn.style.padding = "2px 6px";
+            btn.textContent = "Imprint";
+            btn.addEventListener("click", () => {
+                document.getElementById("imprintFpgaInput").value = r.selectableFpga;
+                fillFpgaHostFields(r.selectableFpga);
+                document.getElementById("ringConfigForm").requestSubmit();
+            });
+            td.appendChild(btn);
+            tr.appendChild(td);
+        } else {
+            appendCell(tr, "td", r.seen);
+        }
+        tbody.appendChild(tr);
+    });
+}
+
+function getGatewayBaseUrl()
+{
+    const host = (document.getElementById("aaHost").value || "xlyns.ddns.net").trim();
+    const port = (document.getElementById("aaPort").value || "").trim();
+    return buildGatewayBaseUrl(host, port);
+}
+
+function buildGatewayBaseUrl(host, port)
+{
+    const portPart = (port && port !== "443" && port !== "80") ? (":" + port) : "";
+    return "https://" + host + portPart;
+}
+
+async function requestRingFileViaGateway(hit)
+{
+    if (!hit || !hit.id) return;
+    if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({
+            mode: "ringFileRequest",
+            owner: hit.owner,
+            ownerSession: hit.ownerSession || "",
+            fileId: hit.id,
+            display: hit.display
+        }));
+        addLog("RingFile", "-", "Requested", hit.display + " (via FPGA Ring)");
+        return;
+    }
+    try {
+        const r = await fetch(getGatewayBaseUrl() + "/ring-file-request", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ owner: hit.owner, ownerSession: hit.ownerSession || "", fileId: hit.id, display: hit.display })
+        });
+        const d = await r.json();
+        addLog("RingFile", "-", d.ok ? "Requested" : "Error", d.ok ? (hit.display + " -> " + d.forwardedTo) : (d.error || "Failed"));
+    } catch (err) {
+        addLog("RingFile", "-", "Error", err.message);
+    }
+}
+
+function renderRingSearchResult(d)
+{
+    const list = Array.isArray(d.matches) ? d.matches : [];
+    const hitsText = list.length ? list.map(x => (typeof x === "object" ? x.display : x)).join(", ") : "no hits";
+    addLog("Search", "-", d.from || "Node", (d.query || "") + " -> " + hitsText);
+    window.lastRingHits = list;
+
+    const box = document.getElementById("ringSearchResults");
+    if (!box) return;
+    if (d.searchId && d.searchId !== activeSearchId) {
+        activeSearchId = d.searchId;
+        box.textContent = "";
+    }
+    const hdr = document.createElement("div");
+    hdr.style.fontWeight = "bold";
+    hdr.style.marginTop = "4px";
+    hdr.textContent = "Hits from " + (d.from || "Ring Node") + " (query: " + (d.query || "") + "):";
+    box.appendChild(hdr);
+
+    if (list.length === 0) {
+        const empty = document.createElement("div");
+        empty.textContent = "  (no matches on this node)";
+        box.appendChild(empty);
+        return;
+    }
+
+    list.forEach(hit => {
+        const row = document.createElement("div");
+        row.style.marginBottom = "4px";
+        if (hit && typeof hit === "object" && hit.id) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.style.minWidth = "auto";
+            btn.textContent = (hit.kind === "directory" ? "Fetch DIR via FPGA: " : "Fetch via FPGA: ") + hit.display + (hit.size !== undefined ? (" (" + hit.size + " B)") : "");
+            btn.addEventListener("click", () => requestRingFileViaGateway(hit));
+            row.appendChild(btn);
+        } else {
+            const span = document.createElement("span");
+            span.textContent = "Tag: " + String(hit);
+            row.appendChild(span);
+        }
+        box.appendChild(row);
+    });
+}
+
+function renderRingFileReceived(d)
+{
+    const files = Array.isArray(d.files) ? d.files : [];
+    if (files.length === 0) return;
+    addLog("RingFile", "-", "Received", files.length + " file(s) from " + (d.owner || d.from || "Ring"));
+
+    const box = document.getElementById("ringReceivedFiles");
+    if (!box) return;
+    const hdr = document.createElement("div");
+    hdr.style.fontWeight = "bold";
+    hdr.style.marginTop = "4px";
+    hdr.textContent = "Files returned over FPGA Ring from " + (d.owner || d.from || "Ring") + ":";
+    box.appendChild(hdr);
+
+    const baseUrl = getGatewayBaseUrl();
+    files.forEach(f => {
+        const row = document.createElement("div");
+        row.style.marginBottom = "4px";
+        const link = document.createElement("a");
+        link.href = baseUrl + "/ring-file-download/" + encodeURIComponent(f.downloadId);
+        link.download = f.name || "file";
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "Download " + (f.display || f.name) + " (" + f.size + " B)";
+        row.appendChild(link);
+        if (f.textPreview) {
+            const pre = document.createElement("pre");
+            pre.style.margin = "2px 0 4px 8px";
+            pre.style.padding = "4px";
+            pre.style.background = "#f7f7f7";
+            pre.style.border = "1px solid #ccc";
+            pre.style.whiteSpace = "pre-wrap";
+            pre.textContent = f.textPreview;
+            row.appendChild(pre);
+        }
+        box.appendChild(row);
+    });
+}
+
+async function fetchTopologyHttp()
+{
+    const host = (document.getElementById("aaHost").value || "xlyns.ddns.net").trim();
+    const port = (document.getElementById("aaPort").value || "").trim();
+    try {
+        const r = await fetch(buildGatewayBaseUrl(host, port) + "/topology");
+        if (r.ok) {
+            renderGatewayTopology(await r.json());
+        }
+    } catch (e) {}
+}
+
+document
+.getElementById("connectBtn")
+.addEventListener("click", () =>
+{
+    if (ws)
+    {
+        ws.close();
+    }
+    ringFieldsPopulated = false;
+
+    const host =
+        (document.getElementById("aaHost").value || "xlyns.ddns.net").trim();
+
+    const port =
+        (document.getElementById("aaPort").value || "").trim();
+
+    document.getElementById("status").textContent = "CONNECTING";
+
+    addLog(
+        "Connect",
+        "-",
+        "Pending",
+        host + (port ? ":" + port : "")
+    );
+
+    const portPart = (port && port !== "443" && port !== "80") ? (":" + port) : "";
+    const wsUrl = "wss://" + host + portPart + "/ws";
+
+    try {
+        ws = new WebSocket(wsUrl);
+    } catch (err) {
+        document.getElementById("status").textContent = "ERROR";
+        addLog("Connect", "-", "Error", err.message);
+        return;
+    }
+
+    ws.onopen = () =>
+    {
+        document.getElementById("status").textContent = "CONNECTED";
+        addLog("Connect", "-", "Done", "WebSocket Connected");
+        ws.send(JSON.stringify({ mode: "getTopology" }));
+        fetchTopologyHttp();
+    };
+
+    ws.onerror = () =>
+    {
+        document.getElementById("status").textContent = "ERROR";
+        addLog("Connect", "-", "Error", "Connection Failed");
+    };
+
+    ws.onclose = () =>
+    {
+        document.getElementById("status").textContent = "CLOSED";
+        addLog("Connect", "-", "Closed", "Disconnected");
+    };
+
+    ws.onmessage = e =>
+    {
+        try {
+            const d = JSON.parse(e.data);
+            if (d.type === "gatewayTopology") {
+                renderGatewayTopology(d);
+                return;
+            }
+            if (d.type === "ringSearchResult") {
+                renderRingSearchResult(d);
+                return;
+            }
+            if (d.type === "ringFileReceived") {
+                renderRingFileReceived(d);
+                return;
+            }
+            if (d.type === "ringFileRequestAck") {
+                addLog("RingFile", "-", d.ok ? "Dispatched" : "Error", d.ok ? ("Via FPGA " + d.forwardedTo) : (d.error || "Failed"));
+                return;
+            }
+            if (d.type === "ringSearchAck") {
+                if (d.searchId) activeSearchId = d.searchId;
+                const localHits = (d.localMatches && d.localMatches.length)
+                    ? d.localMatches.map(x => (typeof x === "object" ? x.display : x)).join(", ")
+                    : "none";
+                addLog("Search", "-", d.ok === false ? "Error" : "Started",
+                    d.ok === false
+                        ? (d.error || "Search failed")
+                        : ("Query=" + d.query + " | Files=" + (d.includeFiles ? "YES" : "NO") + " | Local=" + localHits + " | FPGA=" + (d.forwardedTo || "none")));
+                return;
+            }
+            if (d.type === "error") {
+                addLog("Error", "-", "Rejected", d.message || "Request rejected");
+                return;
+            }
+            if (d.type === "fpgaRx") {
+                addLog("RX", d.length, "Received", d.text);
+                return;
+            }
+            if (d.operation || d.status) {
+                addLog(
+                    d.operation || "RX",
+                    d.bytes !== undefined ? d.bytes : "-",
+                    d.status || "Received",
+                    d.message || ""
+                );
+                return;
+            }
+        } catch (err) {}
+
+        addLog("RX", e.data.length, "Received", e.data);
+    };
+});
+
+document.getElementById("ringConfigForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const imprintFpga = document.getElementById("imprintFpgaInput").value.trim();
+    const connectFpga = document.getElementById("connectFpgaInput").value.trim();
+    ringFieldsPopulated = false;
+
+    if (imprintFpga) {
+        const lastColon = imprintFpga.lastIndexOf(":");
+        if (lastColon > 0) {
+            const h = imprintFpga.slice(0, lastColon).trim();
+            const p = imprintFpga.slice(lastColon + 1).trim();
+            if (h) document.getElementById("fpgaHost").value = h;
+            if (p) document.getElementById("fpgaPort").value = p;
+        } else {
+            document.getElementById("fpgaHost").value = imprintFpga;
+        }
+    }
+
+    const dirEl = document.getElementById("directoryPath");
+    const allowedDirectory = dirEl ? dirEl.value.trim() : "";
+
+    if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ mode: "setGatewayConfig", imprintFpga, connectFpga, allowedDirectory }));
+        addLog("Config", "-", "Sent", "Stage 3 Imprint=" + (imprintFpga || "(blank)") + ", Stage 2 Peer=" + (connectFpga || "(pending)"));
+        return;
+    }
+
+    const host = (document.getElementById("aaHost").value || "xlyns.ddns.net").trim();
+    const port = (document.getElementById("aaPort").value || "").trim();
+    try {
+        const r = await fetch(buildGatewayBaseUrl(host, port) + "/gateway-config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imprintFpga, connectFpga, allowedDirectory })
+        });
+        renderGatewayTopology(await r.json());
+    } catch (err) {
+        addLog("Config", "-", "Error", err.message);
+    }
+});
+
+document.getElementById("disconnectImprintBtn").addEventListener("click", async () => {
+    document.getElementById("imprintFpgaInput").value = "";
+    if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ mode: "setGatewayConfig", imprintFpga: "", connectFpga: "", userDisconnected: true }));
+        addLog("Config", "-", "Sent", "Disconnected Stage 3 Imprint");
+        return;
+    }
+    try {
+        const r = await fetch(getGatewayBaseUrl() + "/gateway-config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imprintFpga: "", connectFpga: "", userDisconnected: true })
+        });
+        renderGatewayTopology(await r.json());
+    } catch (err) {
+        addLog("Config", "-", "Error", err.message);
+    }
+});
+
+document.getElementById("refreshMachinesBtn").addEventListener("click", () => {
+    ringFieldsPopulated = false;
+    if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ mode: "getTopology" }));
+    }
+    fetchTopologyHttp();
+});
+
+document.getElementById("ringSearchForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const query = document.getElementById("ringSearchInput").value.trim();
+    if (!query) return;
+    const includeFilesEl = document.getElementById("ringSearchIncludeFiles");
+    const includeFiles = includeFilesEl ? includeFilesEl.checked : true;
+    const dirEl = document.getElementById("directoryPath");
+    const directoryPath = dirEl ? dirEl.value.trim() : "";
+    const resultsBox = document.getElementById("ringSearchResults");
+    const filesBox = document.getElementById("ringReceivedFiles");
+    if (resultsBox) resultsBox.textContent = "Searching FPGA Ring...";
+    if (filesBox) filesBox.textContent = "";
+
+    if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ mode: "ringSearch", query, includeFiles, directoryPath }));
+        return;
+    }
+    try {
+        const r = await fetch(getGatewayBaseUrl() + "/ring-search", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query, includeFiles, directoryPath })
+        });
+        const d = await r.json();
+        if (d && d.searchId) activeSearchId = d.searchId;
+        if (resultsBox) resultsBox.textContent = d && !d.ok ? ("Error: " + (d.error || "Search failed")) : "";
+        addLog("Search", "-", d.ok ? "Started" : "Error", d.ok
+            ? ("Query=" + d.query + " | Local=" + ((d.localMatches || []).map(x => (typeof x === "object" ? x.display : x)).join(", ") || "none"))
+            : (d.error || "Search failed"));
+    } catch (err) {
+        addLog("Search", "-", "Error", err.message);
+    }
+});
+
+document
+.getElementById("sendBtn")
+.addEventListener("click", () =>
+{
+    if (!ws || ws.readyState !== 1)
+    {
+        addLog("TX", "-", "Error", "Not Connected");
+        return;
+    }
+
+    const payload =
+    {
+        aaHost: document.getElementById("aaHost").value,
+        aaPort: parseInt(document.getElementById("aaPort").value, 10),
+        fpgaHost: document.getElementById("fpgaHost").value,
+        fpgaPort: parseInt(document.getElementById("fpgaPort").value, 10),
+        mode: "text",
+        text: document.getElementById("textPayload").value
+    };
+
+    ws.send(JSON.stringify(payload));
+    addLog("TX", payload.text.length, "Sent", "Payload queued");
+});
+
+document.getElementById("setAllowedDirBtn").addEventListener("click", async () => {
+    const dir = (document.getElementById("directoryPath").value || "").trim();
+    if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ mode: "setAllowedDirectory", directoryPath: dir }));
+        addLog("AllowedDir", "-", "Saved", dir || "(cleared)");
+        return;
+    }
+    try {
+        const r = await fetch(getGatewayBaseUrl() + "/allowed-directory", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ directoryPath: dir })
+        });
+        const d = await r.json();
+        addLog("AllowedDir", "-", d.exists ? "Saved" : "Saved (not found)", d.allowedDirectory || "(cleared)");
+    } catch (err) {
+        addLog("AllowedDir", "-", "Error", err.message);
+    }
+});
+
+document.getElementById("sendDirBtn").addEventListener("click", async () => {
+    const dir = (document.getElementById("directoryPath").value || "").trim();
+    if (!dir) {
+        addLog("Directory", "-", "Error", "Directory path is empty");
+        return;
+    }
+    if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({
+            aaHost: document.getElementById("aaHost").value,
+            aaPort: parseInt(document.getElementById("aaPort").value, 10),
+            fpgaHost: document.getElementById("fpgaHost").value,
+            fpgaPort: parseInt(document.getElementById("fpgaPort").value, 10),
+            mode: "directory",
+            directoryPath: dir
+        }));
+        addLog("Directory", "-", "Sending", dir + " (Policy A loopback via FPGA Ring)");
+        return;
+    }
+    try {
+        const r = await fetch(getGatewayBaseUrl() + "/fpga", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                mode: "directory",
+                directoryPath: dir,
+                fpgaHost: document.getElementById("fpgaHost").value,
+                fpgaPort: parseInt(document.getElementById("fpgaPort").value, 10) || 5000
+            })
+        });
+        addLog("Directory", "-", r.ok ? "Sent" : "Error", await r.text());
+    } catch (err) {
+        addLog("Directory", "-", "Error", err.message);
+    }
+});
+
+</script>
+
+</body>
+
+</html>

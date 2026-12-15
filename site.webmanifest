@@ -1,0 +1,24 @@
+{
+  "name": "AA Service Port",
+  "short_name": "AA",
+  "icons": [
+    {
+      "src": "/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#c7c1e3",
+  "background_color": "#c7c1e3",
+  "display": "standalone"
+}

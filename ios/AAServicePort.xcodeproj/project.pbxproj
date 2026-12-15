@@ -1,0 +1,299 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA1000010000000000000001 /* AAServicePortApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000010000000000000001 /* AAServicePortApp.swift */; };
+		AA1000020000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000020000000000000001 /* ContentView.swift */; };
+		AA1000030000000000000001 /* AAProtocolModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000030000000000000001 /* AAProtocolModels.swift */; };
+		AA1000040000000000000001 /* UDPTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000040000000000000001 /* UDPTransport.swift */; };
+		AA1000050000000000000001 /* AAFileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000050000000000000001 /* AAFileManager.swift */; };
+		AA1000060000000000000001 /* AAEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000060000000000000001 /* AAEngine.swift */; };
+		AA1000070000000000000001 /* LocalWebServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000070000000000000001 /* LocalWebServer.swift */; };
+		AA1000080000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA2000080000000000000001 /* Assets.xcassets */; };
+		AA1000090000000000000001 /* Resources in Resources */ = {isa = PBXBuildFile; fileRef = AA2000090000000000000001 /* Resources */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AA2000000000000000000001 /* AAServicePort.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AAServicePort.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA2000010000000000000001 /* AAServicePortApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AAServicePortApp.swift; sourceTree = "<group>"; };
+		AA2000020000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AA2000030000000000000001 /* AAProtocolModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AAProtocolModels.swift; sourceTree = "<group>"; };
+		AA2000040000000000000001 /* UDPTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UDPTransport.swift; sourceTree = "<group>"; };
+		AA2000050000000000000001 /* AAFileManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AAFileManager.swift; sourceTree = "<group>"; };
+		AA2000060000000000000001 /* AAEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AAEngine.swift; sourceTree = "<group>"; };
+		AA2000070000000000000001 /* LocalWebServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalWebServer.swift; sourceTree = "<group>"; };
+		AA2000080000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA2000090000000000000001 /* Resources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources; sourceTree = "<group>"; };
+		AA2000100000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA3000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA4000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				AA4000010000000000000001 /* AAServicePort */,
+				AA4000020000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA4000010000000000000001 /* AAServicePort */ = {
+			isa = PBXGroup;
+			children = (
+				AA2000010000000000000001 /* AAServicePortApp.swift */,
+				AA2000020000000000000001 /* ContentView.swift */,
+				AA2000030000000000000001 /* AAProtocolModels.swift */,
+				AA2000040000000000000001 /* UDPTransport.swift */,
+				AA2000050000000000000001 /* AAFileManager.swift */,
+				AA2000060000000000000001 /* AAEngine.swift */,
+				AA2000070000000000000001 /* LocalWebServer.swift */,
+				AA2000080000000000000001 /* Assets.xcassets */,
+				AA2000090000000000000001 /* Resources */,
+				AA2000100000000000000001 /* Info.plist */,
+			);
+			path = AAServicePort;
+			sourceTree = "<group>";
+		};
+		AA4000020000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA2000000000000000000001 /* AAServicePort.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA5000010000000000000001 /* AAServicePort */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA6000020000000000000001 /* Build configuration list for PBXNativeTarget "AAServicePort" */;
+			buildPhases = (
+				AA5000020000000000000001 /* Sources */,
+				AA3000010000000000000001 /* Frameworks */,
+				AA5000030000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AAServicePort;
+			productName = AAServicePort;
+			productReference = AA2000000000000000000001 /* AAServicePort.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					AA5000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = AA6000010000000000000001 /* Build configuration list for PBXProject "AAServicePort" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AA4000000000000000000001;
+			productRefGroup = AA4000020000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA5000010000000000000001 /* AAServicePort */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA5000030000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA1000080000000000000001 /* Assets.xcassets in Resources */,
+				AA1000090000000000000001 /* Resources in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA5000020000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA1000010000000000000001 /* AAServicePortApp.swift in Sources */,
+				AA1000020000000000000001 /* ContentView.swift in Sources */,
+				AA1000030000000000000001 /* AAProtocolModels.swift in Sources */,
+				AA1000040000000000000001 /* UDPTransport.swift in Sources */,
+				AA1000050000000000000001 /* AAFileManager.swift in Sources */,
+				AA1000060000000000000001 /* AAEngine.swift in Sources */,
+				AA1000070000000000000001 /* LocalWebServer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA7000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AA7000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA7000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AAServicePort/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.6.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xlyns.ultraweb.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA7000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AAServicePort/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.6.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xlyns.ultraweb.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA6000010000000000000001 /* Build configuration list for PBXProject "AAServicePort" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA7000010000000000000001 /* Debug */,
+				AA7000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA6000020000000000000001 /* Build configuration list for PBXNativeTarget "AAServicePort" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA7000030000000000000001 /* Debug */,
+				AA7000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA0000010000000000000001 /* Project object */;
+}

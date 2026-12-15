@@ -1,0 +1,78 @@
+name: Build Unsigned iOS IPA (Sideloadly)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode on macOS runner
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$XCODE_APP" ]; then
+            echo "Selecting $XCODE_APP"
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Locate Xcode project
+        id: locate
+        run: |
+          if [ -d "ios/AAServicePort.xcodeproj" ]; then
+            echo "project_dir=ios" >> "$GITHUB_OUTPUT"
+          elif [ -d "AAServicePort.xcodeproj" ]; then
+            echo "project_dir=." >> "$GITHUB_OUTPUT"
+          elif [ -d "fpga-test-iOS/ios/AAServicePort.xcodeproj" ]; then
+            echo "project_dir=fpga-test-iOS/ios" >> "$GITHUB_OUTPUT"
+          else
+            FOUND=$(find . -maxdepth 4 -name "AAServicePort.xcodeproj" -print -quit)
+            if [ -n "$FOUND" ]; then
+              echo "project_dir=$(dirname "$FOUND")" >> "$GITHUB_OUTPUT"
+            else
+              echo "ERROR: AAServicePort.xcodeproj not found!" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Build unsigned iOS Release app
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          xcodebuild clean build \
+            -project AAServicePort.xcodeproj \
+            -scheme AAServicePort \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA for Sideloadly
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/AAServicePort.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: Built .app bundle not found at $APP_PATH" >&2
+            exit 1
+          fi
+          rm -rf Payload AAServicePort-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry AAServicePort-unsigned.ipa Payload
+          ls -lh AAServicePort-unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AAServicePort-unsigned-ipa
+          path: ${{ steps.locate.outputs.project_dir }}/AAServicePort-unsigned.ipa
+          retention-days: 30

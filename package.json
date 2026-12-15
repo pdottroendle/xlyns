@@ -1,0 +1,39 @@
+{
+  "name": "aa-service-port-ios",
+  "version": "2.6.1",
+  "description": "AA Service Port Gateway & Lighthouse for iOS (Native Swift UDP App + Mobile Web UI)",
+  "main": "main.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "start:lighthouse": "node server.js --lighthouse",
+    "electron": "electron .",
+    "test": "node --check server.js && node --check main.js"
+  },
+  "keywords": [
+    "ultraweb",
+    "fpga",
+    "udp",
+    "ios",
+    "service-port",
+    "lighthouse"
+  ],
+  "author": "Digital Xlyns, WA Inc.",
+  "license": "ISC",
+  "dependencies": {
+    "crc-32": "^1.2.2",
+    "express": "^5.3.0",
+    "nat-pmp": "^1.0.0",
+    "nat-upnp": "^1.1.1",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "ios": {
+    "bundleId": "com.xlyns.ultraweb.ios",
+    "xcodeProject": "ios/AAServicePort.xcodeproj",
+    "deploymentTarget": "16.0"
+  }
+}
