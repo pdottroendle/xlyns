@@ -67,6 +67,14 @@ jobs:
           rm -rf Payload AAServicePort-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
+          if [ -d "Payload/AAServicePort.app/Resources" ]; then
+            echo "ERROR: Forbidden top-level Resources/ folder inside .app bundle (triggers iOS IXErrorDomain Code=13)" >&2
+            exit 1
+          fi
+          if [ ! -f "Payload/AAServicePort.app/Info.plist" ]; then
+            echo "ERROR: Info.plist missing from AAServicePort.app" >&2
+            exit 1
+          fi
           zip -qry AAServicePort-unsigned.ipa Payload
           ls -lh AAServicePort-unsigned.ipa
 

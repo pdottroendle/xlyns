@@ -472,7 +472,7 @@ final class LocalWebServer {
         let ns = filename as NSString
         let name = ns.deletingPathExtension
         let ext = ns.pathExtension
-        let url = Bundle.main.url(forResource: name, withExtension: ext.isEmpty ? nil : ext, subdirectory: "Resources")
+        let url = Bundle.main.url(forResource: name, withExtension: ext.isEmpty ? nil : ext, subdirectory: "WebAssets")
             ?? Bundle.main.url(forResource: name, withExtension: ext.isEmpty ? nil : ext)
 
         if let fileURL = url, let data = try? Data(contentsOf: fileURL) {

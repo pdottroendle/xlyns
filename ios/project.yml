@@ -18,8 +18,8 @@ targets:
       - path: AAServicePort
         excludes:
           - Info.plist
-          - Resources
-      - path: AAServicePort/Resources
+          - WebAssets
+      - path: AAServicePort/WebAssets
         type: folder
     info:
       path: AAServicePort/Info.plist

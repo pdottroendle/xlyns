@@ -15,7 +15,7 @@
 		AA1000060000000000000001 /* AAEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000060000000000000001 /* AAEngine.swift */; };
 		AA1000070000000000000001 /* LocalWebServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000070000000000000001 /* LocalWebServer.swift */; };
 		AA1000080000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA2000080000000000000001 /* Assets.xcassets */; };
-		AA1000090000000000000001 /* Resources in Resources */ = {isa = PBXBuildFile; fileRef = AA2000090000000000000001 /* Resources */; };
+		AA1000090000000000000001 /* WebAssets in Resources */ = {isa = PBXBuildFile; fileRef = AA2000090000000000000001 /* WebAssets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,7 +28,7 @@
 		AA2000060000000000000001 /* AAEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AAEngine.swift; sourceTree = "<group>"; };
 		AA2000070000000000000001 /* LocalWebServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalWebServer.swift; sourceTree = "<group>"; };
 		AA2000080000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		AA2000090000000000000001 /* Resources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources; sourceTree = "<group>"; };
+		AA2000090000000000000001 /* WebAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = WebAssets; sourceTree = "<group>"; };
 		AA2000100000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -62,7 +62,7 @@
 				AA2000060000000000000001 /* AAEngine.swift */,
 				AA2000070000000000000001 /* LocalWebServer.swift */,
 				AA2000080000000000000001 /* Assets.xcassets */,
-				AA2000090000000000000001 /* Resources */,
+				AA2000090000000000000001 /* WebAssets */,
 				AA2000100000000000000001 /* Info.plist */,
 			);
 			path = AAServicePort;
@@ -135,7 +135,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA1000080000000000000001 /* Assets.xcassets in Resources */,
-				AA1000090000000000000001 /* Resources in Resources */,
+				AA1000090000000000000001 /* WebAssets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
