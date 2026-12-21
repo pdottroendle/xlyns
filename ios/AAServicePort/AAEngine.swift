@@ -61,6 +61,7 @@ final class AAEngine {
     private struct GatewayConfigState {
         var lighthouseAddr = "\(AAConstants.defaultLighthouseHost):\(AAConstants.defaultLighthousePort)"
         var imprintFpga = ""
+        var imprintDirectAddr = "" // Live CGNAT-translated IP:Port learned directly from imprinted FPGA replies
         var connectFpga = ""
         var assignedRingPeer = ""
         var upstreamFpga = ""
@@ -395,12 +396,39 @@ final class AAEngine {
     }
 
     private func getImprintFpgaEntry() -> AddressEntry? {
-        guard let parsed = AAProtocol.parseAddressEntry(gatewayConfig.imprintFpga, defaultPort: 5000) else {
+        let raw = !gatewayConfig.imprintDirectAddr.isEmpty ? gatewayConfig.imprintDirectAddr : gatewayConfig.imprintFpga
+        guard let parsed = AAProtocol.parseAddressEntry(raw, defaultPort: 5000) else {
             return nil
         }
         if AAProtocol.isLocalhostHost(parsed.host) { return nil }
         if AAProtocol.isPrivateIpv4(parsed.host) && !allowLocalFpgaLan { return nil }
         return parsed
+    }
+
+    private func isFromImprintFpga(_ rinfo: UDPRemoteInfo) -> Bool {
+        guard isServicePort else { return false }
+        if !gatewayConfig.imprintFpga.isEmpty && rinfo.endpoint == gatewayConfig.imprintFpga { return true }
+        if !gatewayConfig.imprintDirectAddr.isEmpty && rinfo.endpoint == gatewayConfig.imprintDirectAddr { return true }
+        return false
+    }
+
+    private func latchImprintFpgaLivePort(_ rinfo: UDPRemoteInfo, sourceTag: String) {
+        guard isServicePort, gatewayConfig.connected, rinfo.port > 0, rinfo.port != udpPort else { return }
+        guard let imp = AAProtocol.parseAddressEntry(gatewayConfig.imprintFpga, defaultPort: 5000) else { return }
+        guard rinfo.address == imp.host else { return }
+        if rinfo.port != imp.port {
+            let liveAddr = rinfo.endpoint
+            if gatewayConfig.imprintDirectAddr != liveAddr {
+                gatewayConfig.imprintDirectAddr = liveAddr
+                remoteFpgaIp = rinfo.address
+                remoteFpgaPort = rinfo.port
+                pushLog("CGNAT-Port", 0, "Latched", "Direct FPGA port \(imp.address) -> \(liveAddr) (\(sourceTag))")
+            }
+        } else if !gatewayConfig.imprintDirectAddr.isEmpty {
+            gatewayConfig.imprintDirectAddr = ""
+            remoteFpgaIp = imp.host
+            remoteFpgaPort = imp.port
+        }
     }
 
     private func isLighthouseSelfIp(_ hostOrIp: String, port: UInt16 = 5000) -> Bool {
@@ -418,9 +446,17 @@ final class AAEngine {
     }
 
     private func isFromUpstreamRingFpga(_ rinfo: UDPRemoteInfo) -> Bool {
-        guard isServicePort, rinfo.port == 5000 else { return false }
+        guard isServicePort else { return false }
         guard let fpga = getImprintFpgaEntry() else { return false }
-        return rinfo.endpoint != fpga.address
+        if isFromImprintFpga(rinfo) { return false }
+        // Match 1: exact upstream FPGA IP:Port assigned by Lighthouse (supports CGNAT ports like :17550)
+        if let up = AAProtocol.parseAddressEntry(gatewayConfig.upstreamFpga, defaultPort: 5000) {
+            if rinfo.endpoint == up.address { return true }
+            // Match 2: same host IP as upstream FPGA on a Symmetric-CGNAT shifted port (distinct from imprinted FPGA IP)
+            if rinfo.address == up.host && rinfo.address != fpga.host && rinfo.port != udpPort { return true }
+        }
+        // Match 3: standard port 5000 from any other ring FPGA
+        return rinfo.port == 5000
     }
 
     // MARK: - Timers
@@ -584,6 +620,7 @@ final class AAEngine {
             gatewayConfig.userDisconnected = true
         }
         if imprintParsed == nil || imprintParsed?.address != prevImprint {
+            gatewayConfig.imprintDirectAddr = ""
             gatewayConfig.imprintFpgaAckTs = nil
             gatewayConfig.stage4Autonomous = false
         }
@@ -783,9 +820,16 @@ final class AAEngine {
             if let upParsed = AAProtocol.parseAddressEntry(upStr, defaultPort: 5000),
                !AAProtocol.isLocalhostHost(upParsed.host),
                (!AAProtocol.isPrivateIpv4(upParsed.host) || allowLocalFpgaLan) {
-                gatewayConfig.upstreamFpga = upParsed.address
-                if upParsed.address != prevUp {
-                    sendUpstreamFpgaPunch(reason: "STAGE1_ACK")
+                let prevParsed = AAProtocol.parseAddressEntry(prevUp, defaultPort: 5000)
+                let recentlyConfirmedSameHost = prevParsed != nil
+                    && prevParsed!.host == upParsed.host
+                    && gatewayConfig.upstreamFpgaAckTs != nil
+                    && (AAProtocol.nowMs() - gatewayConfig.upstreamFpgaAckTs! < 30000)
+                if !recentlyConfirmedSameHost {
+                    gatewayConfig.upstreamFpga = upParsed.address
+                    if upParsed.address != prevUp {
+                        sendUpstreamFpgaPunch(reason: "STAGE1_ACK")
+                    }
                 }
             } else if upStr.isEmpty {
                 gatewayConfig.upstreamFpga = ""
@@ -795,12 +839,13 @@ final class AAEngine {
     }
 
     private func sendDirectFpgaStage3Punch(reason: String = "PUNCH") {
-        guard isServicePort, let imp = AAProtocol.parseAddressEntry(gatewayConfig.imprintFpga, defaultPort: 5000) else { return }
+        guard isServicePort, let imp = getImprintFpgaEntry() else { return }
+        let canonicalImprint = gatewayConfig.imprintFpga.isEmpty ? imp.address : gatewayConfig.imprintFpga
         let pkt: [String: Any] = [
             "type": "AA_STAGE3_GW_PUNCH",
             "stage": gatewayConfig.stage4Autonomous ? 4 : 3,
             "aaGateway": getEffectiveGatewayEndpoint(),
-            "imprintFpga": imp.address,
+            "imprintFpga": canonicalImprint,
             "ts": AAProtocol.nowMs()
         ]
         let len = AAProtocol.jsonEncode(pkt)?.count ?? 0
@@ -1024,14 +1069,23 @@ final class AAEngine {
     }
 
     private func resolveFpgaTarget(rawHost: String, rawPort: UInt16) -> (host: String, port: UInt16, error: String?) {
-        let imprintFallback = AAProtocol.parseAddressEntry(gatewayConfig.imprintFpga, defaultPort: 5000)
-        let port: UInt16 = rawPort > 0
+        let canonicalImprint = AAProtocol.parseAddressEntry(gatewayConfig.imprintFpga, defaultPort: 5000)
+        let directImprint = getImprintFpgaEntry() ?? canonicalImprint
+        var port: UInt16 = rawPort > 0
             ? rawPort
-            : (!remoteFpgaIp.isEmpty ? remoteFpgaPort : (imprintFallback?.port ?? AAConstants.defaultFpgaPort))
+            : (!remoteFpgaIp.isEmpty ? remoteFpgaPort : (directImprint?.port ?? AAConstants.defaultFpgaPort))
         let trimmedHost = rawHost.trimmingCharacters(in: .whitespacesAndNewlines)
         let requestedHost = !trimmedHost.isEmpty
             ? trimmedHost
-            : (!remoteFpgaIp.isEmpty ? remoteFpgaIp : (imprintFallback?.host ?? ""))
+            : (!remoteFpgaIp.isEmpty ? remoteFpgaIp : (directImprint?.host ?? ""))
+
+        // If a Symmetric-CGNAT live direct port was latched for our imprinted FPGA, route canonical-port requests to it
+        if let canImp = canonicalImprint, let dirImp = directImprint,
+           dirImp.address != canImp.address,
+           requestedHost == canImp.host,
+           (rawPort == 0 || port == canImp.port) {
+            port = dirImp.port
+        }
 
         guard !requestedHost.isEmpty else {
             return ("", port, "No Imprinted FPGA public IP configured yet (waiting for Lighthouse).")
@@ -2128,9 +2182,12 @@ final class AAEngine {
 
         // Update upstream FPGA or Imprint FPGA Stage-4 confirmation cleanly
         if isServicePort && gatewayConfig.connected {
+            let canonicalImp = AAProtocol.parseAddressEntry(gatewayConfig.imprintFpga, defaultPort: 5000)
+            let isSameHostImprint = canonicalImp != nil && rinfo.address == canonicalImp!.host && rinfo.port != udpPort
             if isFromUpstreamRingFpga(rinfo) {
                 gatewayConfig.upstreamFpgaAckTs = AAProtocol.nowMs()
-            } else if rinfo.endpoint == gatewayConfig.imprintFpga || (gatewayConfig.upstreamFpga.isEmpty && rinfo.port == 5000) {
+            } else if isFromImprintFpga(rinfo) || isSameHostImprint || (gatewayConfig.upstreamFpga.isEmpty && rinfo.port == 5000) {
+                latchImprintFpgaLivePort(rinfo, sourceTag: "FPGA_DATA_RX")
                 markGatewayStage4Autonomous(sourceTag: "FPGA_DATA_RX", fpgaAddr: rinfo.endpoint)
             }
         }
@@ -2295,8 +2352,39 @@ final class AAEngine {
         // Stage 1.1: FPGA registers outbound with Lighthouse
         if msgType == "AA_FPGA_STAGE1_HELLO" {
             guard isLighthouse, !isLighthouseSelfIp(rinfo.address, port: rinfo.port) else { return true }
+            let now = AAProtocol.nowMs()
+
+            // CGNAT deduplication: evict unverified :5000 placeholder or stale (>20s) port on the exact same FPGA IP
+            var evictedKeys: [String] = []
+            for (k, v) in onlineFpgas where k != senderAddr {
+                let h = AAProtocol.jsonString(v, "host")
+                guard h == rinfo.address else { continue }
+                let src = AAProtocol.jsonString(v, "source")
+                let lastSeen = (v["lastSeen"] as? Int64) ?? Int64(AAProtocol.jsonInt(v, "lastSeen"))
+                let hasReply = (servantFpgaStatus[k]?["lastReplyTs"] != nil)
+                if !hasReply || src != "STAGE1_HELLO" || (now - lastSeen > 20000) {
+                    evictedKeys.append(k)
+                }
+            }
+            for e in lighthouseConfig.servantFpgaList where e.host == rinfo.address && e.address != senderAddr {
+                if !evictedKeys.contains(e.address) {
+                    let st = servantFpgaStatus[e.address]
+                    let lastReply = (st?["lastReplyTs"] as? Int64) ?? Int64(st != nil ? AAProtocol.jsonInt(st!, "lastReplyTs") : 0)
+                    if lastReply == 0 || (now - lastReply > 20000) {
+                        evictedKeys.append(e.address)
+                    }
+                }
+            }
+            if !evictedKeys.isEmpty {
+                for ek in evictedKeys {
+                    onlineFpgas.removeValue(forKey: ek)
+                    servantFpgaStatus.removeValue(forKey: ek)
+                }
+                lighthouseConfig.servantFpgaList.removeAll { evictedKeys.contains($0.address) }
+            }
+
             let existing = onlineFpgas[senderAddr]
-            let isNewOrUnassigned = existing == nil || AAProtocol.jsonString(existing!, "ringPeer").isEmpty
+            let isNewOrUnassigned = existing == nil || AAProtocol.jsonString(existing!, "ringPeer").isEmpty || !evictedKeys.isEmpty
             var rec = existing ?? [:]
             rec["fpgaAddr"] = senderAddr
             rec["host"] = rinfo.address
@@ -2305,7 +2393,7 @@ final class AAEngine {
             rec["source"] = "STAGE1_HELLO"
             rec["hasHardwareFpga"] = AAProtocol.jsonBool(parsed, "hasHardwareFpga") || !AAProtocol.jsonString(parsed, "mac").isEmpty
             rec["role"] = AAProtocol.jsonString(rec, "role", default: "RING_NODE")
-            rec["lastSeen"] = AAProtocol.nowMs()
+            rec["lastSeen"] = now
             onlineFpgas[senderAddr] = rec
 
             if !lighthouseConfig.servantFpgaList.contains(where: { $0.address == senderAddr }) {
@@ -2315,12 +2403,13 @@ final class AAEngine {
             }
             var st = servantFpgaStatus[senderAddr] ?? [:]
             st["role"] = AAProtocol.jsonString(rec, "role", default: "RING_NODE")
-            st["lastReplyTs"] = AAProtocol.nowMs()
+            st["lastReplyTs"] = now
             st["lastReplyFrom"] = senderAddr
             servantFpgaStatus[senderAddr] = st
 
             if isNewOrUnassigned {
-                pushLog("Stage1-FPGA", msg.count, "Registered", "FPGA \(senderAddr) online")
+                let evictedNote = evictedKeys.isEmpty ? "" : " (replaced stale \(evictedKeys.joined(separator: ",")))"
+                pushLog("Stage1-FPGA", msg.count, "Registered", "FPGA \(senderAddr) online\(evictedNote)")
                 orchestrateLighthouseRing(reason: "FPGA_HELLO")
             } else {
                 notifyAllGatewaysStage1Ack()
@@ -2490,7 +2579,12 @@ final class AAEngine {
         if msgType == "AA_STAGE2_FPGA_HELLO" || msgType == "AA_STAGE2_FPGA_TO_FPGA" {
             let fpgaKey = AAProtocol.jsonString(parsed, "fromFpga", default: AAProtocol.jsonString(parsed, "targetFpga", default: senderAddr))
             let now = AAProtocol.nowMs()
-            if isServicePort && isFromUpstreamRingFpga(rinfo) {
+            let isPublicNonLhFpga = !AAProtocol.isLocalhostHost(rinfo.address)
+                && (!AAProtocol.isPrivateIpv4(rinfo.address) || allowLocalFpgaLan)
+                && rinfo.port != udpPort
+                && senderAddr != gatewayConfig.lastLighthouseAddr
+                && senderAddr != gatewayConfig.lighthouseAddr
+            if isServicePort && gatewayConfig.connected && !isFromImprintFpga(rinfo) && (isFromUpstreamRingFpga(rinfo) || isPublicNonLhFpga) {
                 let changed = gatewayConfig.upstreamFpga != senderAddr
                 gatewayConfig.upstreamFpga = senderAddr
                 gatewayConfig.upstreamFpgaAckTs = now
@@ -2519,7 +2613,10 @@ final class AAEngine {
 
         // Stage 3/4 Hardware FPGA Echo of AA_STAGE3_GW_PUNCH
         if msgType == "AA_STAGE3_GW_PUNCH" {
-            if isServicePort && (senderAddr == gatewayConfig.imprintFpga || (gatewayConfig.upstreamFpga.isEmpty && rinfo.port == 5000)) {
+            let canonicalImp = AAProtocol.parseAddressEntry(gatewayConfig.imprintFpga, defaultPort: 5000)
+            let isSameHostImprint = canonicalImp != nil && rinfo.address == canonicalImp!.host && rinfo.port != udpPort
+            if isServicePort && (isFromImprintFpga(rinfo) || isSameHostImprint || (gatewayConfig.upstreamFpga.isEmpty && rinfo.port == 5000)) {
+                latchImprintFpgaLivePort(rinfo, sourceTag: "HW_FPGA_PUNCH_ECHO")
                 markGatewayStage4Autonomous(sourceTag: "HW_FPGA_PUNCH_ECHO", fpgaAddr: senderAddr)
             }
             return true
@@ -2527,6 +2624,7 @@ final class AAEngine {
 
         if msgType == "AA_STAGE3_GW_PUNCH_ACK" {
             if isServicePort {
+                latchImprintFpgaLivePort(rinfo, sourceTag: "DIRECT_PUNCH_ACK")
                 markGatewayStage4Autonomous(sourceTag: "DIRECT_PUNCH_ACK", fpgaAddr: senderAddr)
             }
             return true
@@ -2537,7 +2635,8 @@ final class AAEngine {
             let replyRole = AAProtocol.jsonString(parsed, "replyToRole")
             let fromFpga = AAProtocol.jsonString(parsed, "fromFpga", default: senderAddr)
             if replyRole == "AA_SERVICE_PORT" || replyRole.isEmpty {
-                markGatewayStage4Autonomous(sourceTag: "STAGE3_FPGA_REPLY", fpgaAddr: fromFpga)
+                latchImprintFpgaLivePort(rinfo, sourceTag: "STAGE3_FPGA_REPLY")
+                markGatewayStage4Autonomous(sourceTag: "STAGE3_FPGA_REPLY", fpgaAddr: senderAddr)
             } else {
                 gatewayConfig.peerFpgaAckTs = AAProtocol.nowMs()
             }

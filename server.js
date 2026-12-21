@@ -251,13 +251,22 @@ function isLighthouseSelfIp(hostOrIp, port = 5000) {
 }
 
 function resolveFpgaTarget(rawHost, rawPort) {
-    const imprintFallback = parseAddressEntry(gatewayImprintConfig.imprintFpga, 5000);
-    const port = (rawPort && Number(rawPort) > 0)
+    const canonicalImprint = parseAddressEntry(gatewayImprintConfig.imprintFpga, 5000);
+    const directImprint = getImprintFpgaEntry() || canonicalImprint;
+    let port = (rawPort && Number(rawPort) > 0)
         ? Number(rawPort)
-        : (REMOTE_FPGA_IP ? REMOTE_FPGA_PORT : (imprintFallback ? imprintFallback.port : FPGA_PORT));
+        : (REMOTE_FPGA_IP ? REMOTE_FPGA_PORT : (directImprint ? directImprint.port : FPGA_PORT));
     const requestedHost = (rawHost && rawHost.trim() !== '')
         ? rawHost.trim()
-        : (REMOTE_FPGA_IP || (imprintFallback ? imprintFallback.host : ''));
+        : (REMOTE_FPGA_IP || (directImprint ? directImprint.host : ''));
+
+    // If a Symmetric-CGNAT live direct port was latched for our imprinted FPGA, route canonical-port requests to it
+    if (canonicalImprint && directImprint &&
+        directImprint.address !== canonicalImprint.address &&
+        requestedHost === canonicalImprint.host &&
+        (!rawPort || Number(rawPort) === 0 || port === canonicalImprint.port)) {
+        port = directImprint.port;
+    }
 
     if (!requestedHost) {
         return {
@@ -424,6 +433,7 @@ if (initialImprintParsed) {
 const gatewayImprintConfig = {
     lighthouseAddr: `${LIGHTHOUSE_HOST}:${LIGHTHOUSE_PORT}`,
     imprintFpga: initialImprintParsed ? initialImprintParsed.address : '',
+    imprintDirectAddr: '', // Live CGNAT-translated IP:Port learned directly from imprinted FPGA replies
     connectFpga: initialConnectParsed ? initialConnectParsed.address : '',
     assignedRingPeer: '',
     upstreamFpga: '',
@@ -564,6 +574,7 @@ function syncGatewayImprint(imprintRaw, connectRaw, lighthouseRaw, opts = {}) {
         gatewayImprintConfig.userDisconnected = true;
     }
     if (!imprintParsed || imprintParsed.address !== prevImprint) {
+        gatewayImprintConfig.imprintDirectAddr = '';
         gatewayImprintConfig.imprintFpgaAckTs = null;
         gatewayImprintConfig.stage4Autonomous = false;
     }
@@ -1068,9 +1079,16 @@ function applyLighthouseStage1AckPayload(parsed, senderAddr) {
         const prevUpstream = gatewayImprintConfig.upstreamFpga || '';
         const upParsed = parseAddressEntry(parsed.upstreamFpga, 5000);
         if (upParsed && !isLocalhostHost(upParsed.host) && (!isPrivateIpv4(upParsed.host) || ALLOW_LOCAL_FPGA_LAN)) {
-            gatewayImprintConfig.upstreamFpga = upParsed.address;
-            if (upParsed.address !== prevUpstream) {
-                sendUpstreamFpgaPunch('STAGE1_ACK');
+            const prevParsed = parseAddressEntry(prevUpstream, 5000);
+            const recentlyConfirmedSameHost = prevParsed
+                && prevParsed.host === upParsed.host
+                && gatewayImprintConfig.upstreamFpgaAckTs
+                && (Date.now() - gatewayImprintConfig.upstreamFpgaAckTs < 30000);
+            if (!recentlyConfirmedSameHost) {
+                gatewayImprintConfig.upstreamFpga = upParsed.address;
+                if (upParsed.address !== prevUpstream) {
+                    sendUpstreamFpgaPunch('STAGE1_ACK');
+                }
             }
         } else if (!parsed.upstreamFpga) {
             gatewayImprintConfig.upstreamFpga = '';
@@ -1243,13 +1261,14 @@ function checkLighthouseStage4AutoStop() {
 
 function sendDirectFpgaStage3Punch(reason = 'PUNCH') {
     if (!IS_SERVICE_PORT) return;
-    const imprintParsed = parseAddressEntry(gatewayImprintConfig.imprintFpga, 5000);
+    const imprintParsed = getImprintFpgaEntry();
     if (!imprintParsed) return;
+    const canonicalImprint = gatewayImprintConfig.imprintFpga || imprintParsed.address;
     const punchPkt = {
         type: 'AA_STAGE3_GW_PUNCH',
         stage: gatewayImprintConfig.stage4Autonomous ? 4 : 3,
         aaGateway: getEffectiveGatewayEndpoint(),
-        imprintFpga: imprintParsed.address,
+        imprintFpga: canonicalImprint,
         ts: Date.now()
     };
     sendControlUdp(udp, punchPkt, imprintParsed.host, imprintParsed.port, 'Stage3-Punch', (err) => {
@@ -1317,12 +1336,48 @@ function consumeOwnPlainLoopback(buf) {
     return true;
 }
 
+function isFromImprintFpga(rinfo) {
+    if (!IS_SERVICE_PORT || !rinfo) return false;
+    const senderAddr = `${rinfo.address}:${rinfo.port}`;
+    if (gatewayImprintConfig.imprintFpga && senderAddr === gatewayImprintConfig.imprintFpga) return true;
+    if (gatewayImprintConfig.imprintDirectAddr && senderAddr === gatewayImprintConfig.imprintDirectAddr) return true;
+    return false;
+}
+
+function latchImprintFpgaLivePort(rinfo, sourceTag) {
+    if (!IS_SERVICE_PORT || !gatewayImprintConfig.connected || !rinfo || !rinfo.port || rinfo.port === UDP_PORT) return;
+    const imp = parseAddressEntry(gatewayImprintConfig.imprintFpga, 5000);
+    if (!imp || rinfo.address !== imp.host) return;
+    if (rinfo.port !== imp.port) {
+        const liveAddr = `${rinfo.address}:${rinfo.port}`;
+        if (gatewayImprintConfig.imprintDirectAddr !== liveAddr) {
+            gatewayImprintConfig.imprintDirectAddr = liveAddr;
+            REMOTE_FPGA_IP = rinfo.address;
+            REMOTE_FPGA_PORT = rinfo.port;
+            pushLog('CGNAT-Port', 0, 'Latched', `Direct FPGA port ${imp.address} -> ${liveAddr} (${sourceTag})`);
+        }
+    } else if (gatewayImprintConfig.imprintDirectAddr) {
+        gatewayImprintConfig.imprintDirectAddr = '';
+        REMOTE_FPGA_IP = imp.host;
+        REMOTE_FPGA_PORT = imp.port;
+    }
+}
+
 function isFromUpstreamRingFpga(rinfo) {
-    if (!IS_SERVICE_PORT || !rinfo || rinfo.port !== 5000) return false;
+    if (!IS_SERVICE_PORT || !rinfo) return false;
     const fpga = getImprintFpgaEntry();
     if (!fpga) return false;
+    if (isFromImprintFpga(rinfo)) return false;
     const senderAddr = `${rinfo.address}:${rinfo.port}`;
-    return senderAddr !== fpga.address;
+    // Match 1: exact upstream FPGA IP:Port assigned by Lighthouse (supports CGNAT ports like :17550)
+    const up = parseAddressEntry(gatewayImprintConfig.upstreamFpga, 5000);
+    if (up) {
+        if (senderAddr === up.address) return true;
+        // Match 2: same host IP as upstream FPGA on a Symmetric-CGNAT shifted port (distinct from imprinted FPGA IP)
+        if (rinfo.address === up.host && rinfo.address !== fpga.host && rinfo.port !== UDP_PORT) return true;
+    }
+    // Match 3: standard port 5000 from any other ring FPGA
+    return rinfo.port === 5000;
 }
 
 function relayRawBufferToImprintFpga(buf, sourceTag, dedupKey, dedupTtlMs = 2000) {
@@ -1864,7 +1919,8 @@ function getMimeTypeForFile(filename) {
 }
 
 function getImprintFpgaEntry() {
-    const parsed = parseAddressEntry(gatewayImprintConfig.imprintFpga, 5000);
+    const raw = gatewayImprintConfig.imprintDirectAddr || gatewayImprintConfig.imprintFpga;
+    const parsed = parseAddressEntry(raw, 5000);
     if (!parsed) return null;
     if (isLocalhostHost(parsed.host)) return null;
     if (isPrivateIpv4(parsed.host) && !ALLOW_LOCAL_FPGA_LAN) return null;
@@ -2459,8 +2515,35 @@ function handleControlMessage(msg, rinfo, receivingSocket, socketRole) {
         if (isLighthouseSelfIp(rinfo.address, rinfo.port)) {
             return true;
         }
+        const now = Date.now();
+        // CGNAT deduplication: evict unverified :5000 placeholder or stale (>20s) port on the exact same FPGA IP
+        const evictedKeys = [];
+        for (const [k, v] of onlineFpgas.entries()) {
+            if (k === senderAddr || !v || v.host !== rinfo.address) continue;
+            const stOld = servantFpgaStatus.get(k);
+            const hasReply = Boolean(stOld && stOld.lastReplyTs);
+            if (!hasReply || v.source !== 'STAGE1_HELLO' || (now - (v.lastSeen || 0) > 20000)) {
+                evictedKeys.push(k);
+            }
+        }
+        for (const e of lighthouseConfig.servantFpgaList) {
+            if (e.host === rinfo.address && e.address !== senderAddr && !evictedKeys.includes(e.address)) {
+                const stOld = servantFpgaStatus.get(e.address);
+                if (!stOld || !stOld.lastReplyTs || (now - stOld.lastReplyTs > 20000)) {
+                    evictedKeys.push(e.address);
+                }
+            }
+        }
+        if (evictedKeys.length > 0) {
+            evictedKeys.forEach(ek => {
+                onlineFpgas.delete(ek);
+                servantFpgaStatus.delete(ek);
+            });
+            lighthouseConfig.servantFpgaList = lighthouseConfig.servantFpgaList.filter(e => !evictedKeys.includes(e.address));
+        }
+
         const existing = onlineFpgas.get(senderAddr);
-        const isNewOrUnassigned = !existing || !existing.ringPeer;
+        const isNewOrUnassigned = !existing || !existing.ringPeer || evictedKeys.length > 0;
         onlineFpgas.set(senderAddr, {
             ...(existing || {}),
             fpgaAddr: senderAddr,
@@ -2474,7 +2557,7 @@ function handleControlMessage(msg, rinfo, receivingSocket, socketRole) {
             ringPrev: (existing && existing.ringPrev) || '',
             ringIndex: existing ? existing.ringIndex : null,
             ringSize: existing ? (existing.ringSize || 0) : 0,
-            lastSeen: Date.now()
+            lastSeen: now
         });
         if (!lighthouseConfig.servantFpgaList.some(x => x.address === senderAddr)) {
             const pEntry = parseAddressEntry(senderAddr, rinfo.port);
@@ -2484,12 +2567,13 @@ function handleControlMessage(msg, rinfo, receivingSocket, socketRole) {
         servantFpgaStatus.set(senderAddr, {
             ...st,
             role: (existing && existing.role) || st.role || 'RING_NODE',
-            lastReplyTs: Date.now(),
+            lastReplyTs: now,
             lastReplyFrom: senderAddr
         });
 
         if (isNewOrUnassigned) {
-            pushLog('Stage1-FPGA', msg.length, 'Registered', `FPGA ${senderAddr} online`);
+            const evictedNote = evictedKeys.length ? ` (replaced stale ${evictedKeys.join(',')})` : '';
+            pushLog('Stage1-FPGA', msg.length, 'Registered', `FPGA ${senderAddr} online${evictedNote}`);
             // Do NOT send AA_LIGHTHOUSE_STAGE1_ACK to hardware FPGAs: AA_wrapper_stableAA_E.bit matches
             // "AA_LIGHTHOUSE_STAGE1" prefix and echoes back bogus "AA_FPGA_STAGE1_HELLO_ACK" frames!
             orchestrateLighthouseRing('FPGA_HELLO').then(() => {
@@ -2758,7 +2842,12 @@ function handleControlMessage(msg, rinfo, receivingSocket, socketRole) {
     if (msgType === 'AA_STAGE2_FPGA_HELLO' || msgType === 'AA_STAGE2_FPGA_TO_FPGA') {
         const fpgaKey = parsed.fromFpga || parsed.targetFpga || senderAddr;
         const now = Date.now();
-        if (IS_SERVICE_PORT && isFromUpstreamRingFpga(rinfo)) {
+        const isPublicNonLhFpga = !isLocalhostHost(rinfo.address)
+            && (!isPrivateIpv4(rinfo.address) || ALLOW_LOCAL_FPGA_LAN)
+            && rinfo.port !== UDP_PORT
+            && senderAddr !== gatewayImprintConfig.lastLighthouseAddr
+            && senderAddr !== gatewayImprintConfig.lighthouseAddr;
+        if (IS_SERVICE_PORT && gatewayImprintConfig.connected && !isFromImprintFpga(rinfo) && (isFromUpstreamRingFpga(rinfo) || isPublicNonLhFpga)) {
             const changed = gatewayImprintConfig.upstreamFpga !== senderAddr;
             gatewayImprintConfig.upstreamFpga = senderAddr;
             gatewayImprintConfig.upstreamFpgaAckTs = now;
@@ -2797,8 +2886,11 @@ function handleControlMessage(msg, rinfo, receivingSocket, socketRole) {
 
     // Stage 3/4: Service Port direct UDP NAT punch to FPGA (or Hardware FPGA's direct echo back to Service Port)
     if (msgType === 'AA_STAGE3_GW_PUNCH') {
-        if (IS_SERVICE_PORT && receivingSocket === udp && (rinfo.port === 5000 || senderAddr === gatewayImprintConfig.imprintFpga)) {
+        const canonicalImp = parseAddressEntry(gatewayImprintConfig.imprintFpga, 5000);
+        const isSameHostImprint = Boolean(canonicalImp && rinfo.address === canonicalImp.host && rinfo.port !== UDP_PORT);
+        if (IS_SERVICE_PORT && receivingSocket === udp && (isFromImprintFpga(rinfo) || isSameHostImprint || (!gatewayImprintConfig.upstreamFpga && rinfo.port === 5000))) {
             // Hardware FPGA (CODEME_FAILSAFE) echoed AA_STAGE3_GW_PUNCH back to Service Port -> Stage 4 confirmed!
+            latchImprintFpgaLivePort(rinfo, 'HW_FPGA_PUNCH_ECHO');
             markGatewayStage4Autonomous('HW_FPGA_PUNCH_ECHO', senderAddr);
             return true;
         }
@@ -2818,6 +2910,7 @@ function handleControlMessage(msg, rinfo, receivingSocket, socketRole) {
 
     if (msgType === 'AA_STAGE3_GW_PUNCH_ACK') {
         if (IS_SERVICE_PORT) {
+            latchImprintFpgaLivePort(rinfo, 'DIRECT_PUNCH_ACK');
             markGatewayStage4Autonomous('DIRECT_PUNCH_ACK', senderAddr);
         }
         return true;
@@ -2832,7 +2925,8 @@ function handleControlMessage(msg, rinfo, receivingSocket, socketRole) {
     if (msgType === 'AA_STAGE3_FPGA_REPLY') {
         gatewayImprintConfig.lastStage3Ts = Date.now();
         if (parsed.replyToRole === 'AA_SERVICE_PORT' || !parsed.replyToRole) {
-            markGatewayStage4Autonomous('STAGE3_FPGA_REPLY', parsed.fromFpga || senderAddr);
+            latchImprintFpgaLivePort(rinfo, 'STAGE3_FPGA_REPLY');
+            markGatewayStage4Autonomous('STAGE3_FPGA_REPLY', senderAddr);
         } else {
             gatewayImprintConfig.peerFpgaAckTs = Date.now();
         }
@@ -3447,9 +3541,12 @@ udp.on('message', (msg, rinfo) => {
 
     if (IS_SERVICE_PORT && gatewayImprintConfig.connected) {
         const senderEndpoint = `${rinfo.address}:${rinfo.port}`;
+        const canonicalImp = parseAddressEntry(gatewayImprintConfig.imprintFpga, 5000);
+        const isSameHostImprint = Boolean(canonicalImp && rinfo.address === canonicalImp.host && rinfo.port !== UDP_PORT);
         if (isFromUpstreamRingFpga(rinfo)) {
             gatewayImprintConfig.upstreamFpgaAckTs = Date.now();
-        } else if (senderEndpoint === gatewayImprintConfig.imprintFpga || (!gatewayImprintConfig.upstreamFpga && rinfo.port === 5000)) {
+        } else if (isFromImprintFpga(rinfo) || isSameHostImprint || (!gatewayImprintConfig.upstreamFpga && rinfo.port === 5000)) {
+            latchImprintFpgaLivePort(rinfo, 'FPGA_DATA_RX');
             markGatewayStage4Autonomous('FPGA_DATA_RX', senderEndpoint);
         }
     }
